@@ -1,5 +1,7 @@
 # AgentSentinel Prototype — Build Spec
 
+> **Status:** this is the build spec for the **Stage I prototype** (Semester VII, 2026). It is kept unchanged as the record of what the prototype was built to do. The forward plan lives in [`ROADMAP.md`](ROADMAP.md).
+
 **Executor:** any coding agent (Claude Code, Codex, Antigravity) in a terminal, on **Windows, macOS or Linux**.
 **Version 2, 15 September 2026.** Self-contained — do not ask for context from any prior conversation.
 **Goal in one sentence:** a runnable command-line demo showing an AI agent poisoned through its memory in one session, acting on that poison three sessions later, a provenance check blocking it — and the honest cost, where the same check blocks a legitimate task.
