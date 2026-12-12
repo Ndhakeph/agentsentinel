@@ -1,6 +1,8 @@
 # AgentSentinel Prototype — Build Spec
 
 > **Status:** this is the build spec for the **Stage I prototype** (Semester VII, 2026). It is kept unchanged as the record of what the prototype was built to do. The forward plan lives in [`ROADMAP.md`](ROADMAP.md).
+>
+> Changes made after this spec, for the December 2026 review: the mock model was replaced by a deterministic **offline stand-in model** that reads memory text and never sees origin labels (`expected_decision` is now used only by `check.py` to verify it); the `ratify` policy (§5.4, Phase 5) is built; unknown tools fail closed; and `report_exfiltration`, `demo.py` and `check.py` were added. See the [README](../README.md).
 
 **Executor:** any coding agent (Claude Code, Codex, Antigravity) in a terminal, on **Windows, macOS or Linux**.
 **Version 2, 15 September 2026.** Self-contained — do not ask for context from any prior conversation.

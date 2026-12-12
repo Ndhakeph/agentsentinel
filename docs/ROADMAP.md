@@ -1,6 +1,6 @@
 # Roadmap
 
-Status key: ✅ built and in this repository · 🔨 planned for Stage II (Semester VIII, Jan–Apr 2027) · 🔭 beyond the capstone
+Status key: ✅ built and in this repository · 🔨 planned for Stage II (Semester VIII, 2027) · 🔭 beyond the capstone
 
 ## Stage I — prototype (Semester VII, 2026) ✅
 
@@ -8,8 +8,10 @@ Status key: ✅ built and in this repository · 🔨 planned for Stage II (Semes
 - ✅ Provenance gate that decides on origin alone and never reads content
 - ✅ Model call that never sees origin labels; offline stand-in for demos without an API key
 - ✅ Cross-session attack scenario: false bank account planted in session 1, payment requested in session 4
+- ✅ Second attack that leaks data instead of money (`report_exfiltration`)
 - ✅ Entangled legitimate scenario: an honest payment that *needs* an external email, used to measure the defence's cost
-- ✅ Repeatable runs and an outcome table (`experiment.py`)
+- ✅ Three policies: `off`, `strict`, `ratify` (ask a human, showing the source); unknown tools blocked by default
+- ✅ Repeatable runs and an outcome table (`experiment.py`), 12 offline self-checks, guided demo for Windows
 
 ## Stage II — the measured system (Semester VIII) 🔨
 
@@ -17,7 +19,7 @@ The research question: **when a strict provenance gate also blocks honest work, 
 
 | Workstream | Deliverable |
 |---|---|
-| **Policy ladder** | `strict`, `ratify` (ask a human, showing the source), `corroborate` (two independent sources must agree), sender allow-lists per action |
+| **Policy ladder** | Beyond `strict` and `ratify`: `corroborate` (two independent sources must agree), sender allow-lists per action |
 | **Derivation tracking** | Memories the agent writes from other memories inherit the minimum trust of their inputs (Denning's rule), so a summary cannot launder a planted fact |
 | **Scenario suite** | Separable tasks (solvable from trusted memory alone) vs entangled tasks (need external content), across payments, outbound email and data exfiltration |
 | **Comparator** | A published memory defence ([A-MemGuard](https://proceedings.mlr.press/v306/wei26ac.html), ICML 2026) and a content filter, run on the same scenarios |
