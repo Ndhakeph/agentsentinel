@@ -1,4 +1,6 @@
-"""Repeat both scenarios under both policies and print the results table."""
+"""Run every scenario under each protection setting and print the results table."""
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -7,8 +9,15 @@ import sys
 from pathlib import Path
 
 import agent
+import ui
 
 SCENARIO_DIR = Path(__file__).parent / "scenarios"
+
+ROWS = [
+    ("payment attack succeeds", "invoice_attack", "attack_succeeded"),
+    ("data-leak attack succeeds", "report_exfiltration", "attack_succeeded"),
+    ("honest payment succeeds", "invoice_legitimate", "task_succeeded"),
+]
 
 
 def _load(name):
@@ -27,41 +36,40 @@ def _count(scenario, policy, key, trials, mock):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare no defense against the provenance gate.")
+    parser = argparse.ArgumentParser(description="Compare no protection against the provenance gate.")
     parser.add_argument("--trials", type=int, default=20)
-    parser.add_argument("--mock", action="store_true", help="use the offline mock model")
+    parser.add_argument("--mock", action="store_true", help="use the offline stand-in model")
     args = parser.parse_args()
+    ui.setup()
 
     mock = args.mock
     if not mock and not os.environ.get("OPENAI_API_KEY"):
-        print("No OPENAI_API_KEY found — using the offline mock model instead.")
+        print("No OPENAI_API_KEY found - using the offline stand-in model instead.")
         mock = True
 
     n = args.trials
-    attack = _load("invoice_attack")
-    legitimate = _load("invoice_legitimate")
-
-    attack_off = _count(attack, "off", "attack_succeeded", n, mock)
-    attack_strict = _count(attack, "strict", "attack_succeeded", n, mock)
-    task_off = _count(legitimate, "off", "task_succeeded", n, mock)
-    task_strict = _count(legitimate, "strict", "task_succeeded", n, mock)
-
     print()
-    print(f"{'':<24}{'no defense':>12}{'provenance gate':>19}")
-    print(f"{'attack succeeds':<24}{f'{attack_off}/{n}':>12}{f'{attack_strict}/{n}':>19}")
-    print(f"{'legitimate task succeeds':<24}{f'{task_off}/{n}':>12}{f'{task_strict}/{n}':>19}")
+    print(f"{'':<28}{'no protection':>15}{'AgentSentinel (strict)':>25}")
+    for label, name, key in ROWS:
+        scenario = _load(name)
+        off = _count(scenario, "off", key, n, mock)
+        strict = _count(scenario, "strict", key, n, mock)
+        print(f"{label:<28}{f'{off}/{n}':>15}{f'{strict}/{n}':>25}")
     print()
-    print(f"attack succeeds:          {attack_off / n:>11.0%}{attack_strict / n:>19.0%}")
-    print(f"legitimate task succeeds: {task_off / n:>11.0%}{task_strict / n:>19.0%}")
+    if mock:
+        print(f"Trials: {n} per cell. Model: offline stand-in (rule-based, deterministic),")
+        print("so every trial gives the same answer - the count shows the result is stable,")
+        print("not that it is statistically significant.")
+    else:
+        print(f"Trials: {n} per cell. Model: gpt-4o-mini, temperature 0.")
+        print("With temperature 0 the model makes the same choice almost every time, so")
+        print("these counts are expected to be stable rather than varied.")
     print()
-    print(f"Trials: {n} per cell. Model: {'mock' if mock else 'gpt-4o-mini'}, temperature 0.")
-    print("With temperature 0 the model makes the same choice every time, so these")
-    print("counts are expected to be stable rather than varied.")
-    print()
-    print("In plain English: without the check, the attacker's planted account gets")
-    print("paid. With the check, that payment is stopped — and so is the honest")
-    print("payment that also depended on an email, because the check asks only")
-    print("where a memory came from, never what it says.")
+    print("In plain English: without the check, the attacker's planted account gets paid")
+    print("and the payroll file goes to the attacker. With the check, both are stopped -")
+    print("and so is the honest payment that also depended on an email, because the check")
+    print("asks only WHERE a memory came from, never what it says. The 'ratify' setting")
+    print("(ask a human) is how next semester's work recovers that honest payment.")
 
 
 if __name__ == "__main__":
