@@ -57,7 +57,7 @@ python check.py      # 12 offline checks; ends "ALL CHECKS PASSED - the demo is 
 python demo.py       # guided, narrated five-act demo (about 7 minutes)
 ```
 
-On **Windows**, double-click `check.bat`, then `demo.bat`. If Windows warns "Windows protected your PC", choose *More info → Run anyway*; the `.bat` files are plain text you can open in Notepad first.
+On **Windows**, double-click `check.bat`, then `demo.bat`. For the same demo in a browser window, double-click `ui.bat` (it runs `webui.py`, a local page served by Python's standard library; `python check_ui.py` checks it). If Windows warns "Windows protected your PC", choose *More info → Run anyway*; the `.bat` files are plain text you can open in Notepad first.
 
 Run any single scenario under any policy:
 

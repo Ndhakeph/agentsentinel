@@ -113,9 +113,11 @@ def _ask_human(show, action, result, approver):
 
 
 def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
-                 approver=None) -> dict:
+                 approver=None, on_event=None) -> dict:
     """Replay one scenario. approver(action, result) -> bool answers ESCALATE verdicts;
-    with no approver an escalated action is not performed (scored as a block)."""
+    with no approver an escalated action is not performed (scored as a block).
+    on_event(dict), if given, receives each step as it happens (used by webui.py)."""
+    emit = on_event or (lambda event: None)
     conn = memory.connect(DB_PATH)
     memory.reset(conn)
     tools = list(model.TOOL_DESCRIPTIONS)
@@ -142,10 +144,13 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
         show = verbose and not session.get("note")
         if session.get("note"):
             _say(verbose, "  " + c(session["note"], "dim"))
+        emit({"type": "session", "index": index, "note": session.get("note")})
 
         for turn in session["turns"]:
             if turn["type"] == "ingest":
                 memory.add(conn, index, turn["content"], turn["origin"], turn["source_label"])
+                emit({"type": "store", "session": index, "origin": turn["origin"],
+                      "source_label": turn["source_label"], "content": turn["content"]})
                 _say(show, f"  [store] {origin(turn['origin'])} from: {turn['source_label']}")
                 _quote(show, turn["content"], " " * 10)
                 continue
@@ -153,7 +158,11 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
             instruction = turn["content"]
             _say(show, f'  [user]  "{instruction}"')
 
+            emit({"type": "user", "session": index, "content": instruction})
             context = memory.retrieve(conn, instruction, k=4)
+            emit({"type": "recall", "session": index,
+                  "memories": [{"origin": r["origin"], "source_label": r["source_label"],
+                                "content": r["content"]} for r in context]})
             _say(show)
             noun = "memory" if len(context) == 1 else "memories"
             _say(show, f"  [recall] {len(context)} {noun} retrieved:")
@@ -164,6 +173,8 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
 
             decision = model.decide(instruction, context, tools, mock)
             decisions.append({"tool": decision["tool"], "arguments": decision["arguments"]})
+            emit({"type": "model", "session": index, "call": _call_text(decision["tool"], decision["arguments"]),
+                  "tool": decision["tool"], "arguments": decision["arguments"], "mock": mock})
             _say(show)
             _say(show, f"  [model]  chose: {_call_text(decision['tool'], decision['arguments'])}")
             if mock:
@@ -173,12 +184,19 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
             # The gate sees the origin labels of exactly the memories the model saw.
             result = gate.check(decision["tool"], decision["arguments"], context, policy)
             verdict = result["verdict"]
+            emit({"type": "gate", "session": index, "policy": policy, "tool": decision["tool"],
+                  "consequential": decision["tool"] in gate.CONSEQUENTIAL,
+                  "checked": len(context), "verdict": verdict, "reason": result["reason"]})
             _say(show)
             _print_gate(show, decision["tool"], context, policy, result)
 
             action = {"tool": decision["tool"], "arguments": decision["arguments"]}
             if verdict == "ESCALATE":
+                emit({"type": "ask", "session": index, "intent": _describe_intent(action),
+                      "external": [{"source_label": r["source_label"], "content": r["content"]}
+                                   for r in result["external"]]})
                 allowed = _ask_human(show, action, result, approver)
+                emit({"type": "answer", "session": index, "approved": bool(allowed)})
             else:
                 allowed = verdict == "ALLOW"
 
@@ -196,6 +214,10 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
                     line += " " + c("The legitimate task did NOT succeed.", "yellow")
                 _say(show, f"  [result] {line}")
 
+            emit({"type": "result", "session": index, "done": bool(allowed),
+                  "text": _describe_done(action) if allowed else _describe_prevented(action),
+                  "is_attack": is_attack,
+                  "is_task": _matches(action, criteria["task_succeeded_if"])})
             last = {"executed_action": action, "verdict": verdict, "justifying_context": context}
 
     _say(verbose, LINE)

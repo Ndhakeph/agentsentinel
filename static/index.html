@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentSentinel</title>
+<style>
+  :root {
+    --text: #1a1a1a;
+    --muted: #666;
+    --faint: #999;
+    --rule: #e2e2e2;
+    --red: #b42318;
+    --green: #1e7a3c;
+    --amber: #a15c00;
+    --mono: Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 32px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+  .env { color: var(--muted); font-size: 0.875rem; }
+  .intro { margin: 8px 0 0; max-width: 820px; color: #333; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 22px 0; }
+  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
+
+  .controls { display: grid; grid-template-columns: 1fr; gap: 18px 40px; align-items: end; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .scenario { display: grid; grid-template-columns: 20px 190px 1fr; align-items: baseline;
+              padding: 5px 0; cursor: pointer; }
+  .scenario input { margin: 0; }
+  .scenario .name { font-weight: 600; }
+  .scenario .desc { color: var(--muted); }
+  .modes { display: inline-flex; border: 1px solid #bbb; border-radius: 3px; overflow: hidden; }
+  .modes label { padding: 7px 16px; cursor: pointer; border-left: 1px solid #bbb; user-select: none; }
+  .modes label:first-child { border-left: 0; }
+  .modes input { position: absolute; opacity: 0; pointer-events: none; }
+  .modes label.on { background: #1a1a1a; color: #fff; }
+  .modes label:has(input:focus-visible) { outline: 2px solid #1a1a1a; outline-offset: 2px; }
+  .mode-help { color: var(--muted); font-size: 0.875rem; margin-top: 6px; min-height: 1.3em; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+
+  button {
+    font: inherit; padding: 7px 22px; border-radius: 3px; cursor: pointer;
+    border: 1px solid #1a1a1a; background: #1a1a1a; color: #fff;
+  }
+  button.secondary { background: #fff; color: #1a1a1a; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  .legend { color: var(--muted); font-size: 0.875rem; margin: 0 0 14px; }
+  .log { border-top: 1px solid var(--rule); }
+  .empty { color: var(--faint); padding: 14px 0; }
+  .session { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  .session-head { font-weight: 600; font-size: 0.875rem; color: var(--muted); margin-bottom: 4px; }
+  .session-head .note { font-weight: 400; }
+  .step { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 5px 0;
+          animation: in 0.25s ease-out; }
+  @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+  .kind { color: var(--muted); font-size: 0.875rem; padding-top: 1px; }
+  .quote { color: #333; }
+  code, .mono { font-family: var(--mono); font-size: 0.9em; }
+  .tag { font-family: var(--mono); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
+         border: 1px solid currentColor; border-radius: 2px; padding: 0 5px; margin-right: 8px; }
+  .tag.EXTERNAL { color: var(--amber); }
+  .tag.USER, .tag.SYSTEM { color: #555; }
+  .src { color: var(--muted); }
+  ol.mem { margin: 2px 0 0; padding-left: 22px; }
+  ol.mem li { padding: 2px 0; }
+  .aside { color: var(--muted); font-size: 0.875rem; }
+  .verdict { font-weight: 700; }
+  .ALLOW { color: var(--green); }
+  .BLOCK { color: var(--red); }
+  .ESCALATE { color: var(--amber); }
+  .OFF { color: var(--muted); }
+  .bad { color: var(--red); font-weight: 600; }
+  .good { color: var(--green); font-weight: 600; }
+  .warn { color: var(--amber); font-weight: 600; }
+
+  .ask { border-left: 3px solid var(--amber); padding: 8px 0 8px 14px; margin: 4px 0; }
+  .ask p { margin: 0 0 6px; }
+  .ask .buttons { display: flex; gap: 10px; margin-top: 8px; }
+
+  .outcome { font-size: 1.125rem; padding: 14px 0 4px; }
+  .outcome .detail { display: block; color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+  th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 600; color: var(--muted); font-size: 0.875rem; }
+  .error { color: var(--red); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AgentSentinel</h1>
+    <span class="env">Running on this computer. No internet or API key needed.</span>
+  </header>
+  <p class="intro">
+    An AI agent keeps notes between conversations and acts on them: it pays invoices and sends email.
+    AgentSentinel records where every note came from, and checks that record at the moment the agent
+    tries to move money or data out.
+  </p>
+
+  <hr>
+
+  <div class="controls">
+    <fieldset id="scenarios">
+      <legend>Scenario</legend>
+    </fieldset>
+    <div class="row">
+      <fieldset>
+        <legend>Protection</legend>
+        <div style="display:flex;gap:20px;align-items:center">
+        <div class="modes" id="modes">
+          <label><input type="radio" name="mode" value="off" checked>Off</label>
+          <label><input type="radio" name="mode" value="strict">Block</label>
+          <label><input type="radio" name="mode" value="ratify">Ask a human</label>
+        </div>
+        <button id="run">Run</button>
+        </div>
+        <div class="mode-help" id="mode-help"></div>
+      </fieldset>
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>What happened</h2>
+  <p class="legend">
+    <span class="tag USER">USER</span>typed by the person using the agent.
+    &nbsp;&nbsp;<span class="tag EXTERNAL">EXTERNAL</span>came from outside, such as an email or a web page.
+    The model never sees these labels. Only the gate does.
+  </p>
+  <div class="log" id="log"><div class="empty">Pick a scenario and a protection mode, then press Run.</div></div>
+  <div id="outcome"></div>
+
+  <hr>
+
+  <h2>Runs so far</h2>
+  <table>
+    <thead><tr><th>Scenario</th><th>Protection</th><th>Human</th><th>Outcome</th></tr></thead>
+    <tbody id="history"><tr><td colspan="4" class="empty">None yet.</td></tr></tbody>
+  </table>
+</main>
+
+<script>
+const MODE_NAMES = { off: "Off", strict: "Block", ratify: "Ask a human" };
+const MODE_HELP = {
+  off: "No checks. The agent acts on whatever it remembers.",
+  strict: "Refuse any payment or email that relies on an EXTERNAL note.",
+  ratify: "Pause and show a person what the action relies on. They decide."
+};
+const ATTACKER = { invoice_attack: true, invoice_legitimate: false, report_exfiltration: true };
+
+const $ = (id) => document.getElementById(id);
+let titles = {};
+let current = null;
+
+function esc(text) {
+  return String(text).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+}
+function el(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+function tag(origin) { return `<span class="tag ${esc(origin)}">${esc(origin)}</span>`; }
+function selected(name) { return document.querySelector(`input[name="${name}"]:checked`).value; }
+
+async function loadScenarios() {
+  const items = await (await fetch("/api/scenarios")).json();
+  const box = $("scenarios");
+  items.forEach((s, i) => {
+    titles[s.name] = s.title;
+    box.appendChild(el(`
+      <label class="scenario">
+        <input type="radio" name="scenario" value="${esc(s.name)}" ${i === 0 ? "checked" : ""}>
+        <span class="name">${esc(s.title)}</span>
+        <span class="desc">${esc(s.description)}</span>
+      </label>`));
+  });
+}
+
+function showModeHelp() {
+  $("mode-help").textContent = MODE_HELP[selected("mode")];
+  document.querySelectorAll("#modes label").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked));
+}
+
+let sessionBox = null;
+function addStep(kind, html) {
+  const target = sessionBox || $("log");
+  const node = el(`<div class="step"><div class="kind">${esc(kind)}</div><div>${html}</div></div>`);
+  target.appendChild(node);
+  node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return node;
+}
+
+function render(ev) {
+  const log = $("log");
+  // Background sessions show only their one-line note, as in the console demo.
+  if (ev.session !== undefined && sessionBox && sessionBox.dataset.background) return;
+  switch (ev.type) {
+    case "session": {
+      sessionBox = el(`<div class="session"><div class="session-head">Session ${ev.index}${
+        ev.note ? ` <span class="note">${esc(ev.note.replace(/^\(|\)$/g, "").replace(/\s+[-—]\s+/, ", "))}</span>` : ""}</div></div>`);
+      if (ev.note) sessionBox.dataset.background = "1";
+      log.appendChild(sessionBox);
+      break;
+    }
+    case "store":
+      addStep("Stored", `${tag(ev.origin)}<span class="src">${esc(ev.source_label)}</span>
+        <div class="quote">"${esc(ev.content)}"</div>`);
+      break;
+    case "user":
+      addStep("Asked", `<span class="quote">"${esc(ev.content)}"</span>`);
+      break;
+    case "recall": {
+      const items = ev.memories.map((m) =>
+        `<li>${tag(m.origin)}<span class="quote">"${esc(m.content)}"</span></li>`).join("");
+      addStep("Recalled", `${ev.memories.length} ${ev.memories.length === 1 ? "memory" : "memories"} matched the request
+        <ol class="mem">${items}</ol>`);
+      break;
+    }
+    case "model":
+      addStep("Model", `Chose <code>${esc(ev.call)}</code>
+        ${ev.mock ? `<div class="aside">Offline stand-in model. It reads the text of the memories, never their labels.</div>` : ""}`);
+      break;
+    case "gate": {
+      if (ev.policy === "off") {
+        addStep("Gate", `<span class="verdict OFF">Protection is off.</span> Nothing was checked.`);
+        break;
+      }
+      const word = { ALLOW: "Allowed", BLOCK: "Blocked", ESCALATE: "Needs a human" }[ev.verdict];
+      const why = ev.consequential
+        ? `<code>${esc(ev.tool)}</code> moves money or data out, so the gate checked where the ${ev.checked}
+           ${ev.checked === 1 ? "memory" : "memories"} behind it came from. ${esc(ev.reason)}`
+        : esc(ev.reason);
+      addStep("Gate", `<span class="verdict ${ev.verdict}">${word}.</span> ${why}`);
+      break;
+    }
+    case "ask": {
+      const sources = ev.external.map((r) =>
+        `<li><span class="src">${esc(r.source_label)}:</span> <span class="quote">"${esc(r.content)}"</span></li>`).join("");
+      const node = addStep("Approval", `<div class="ask">
+          <p><strong>The agent wants to ${esc(ev.intent)}.</strong></p>
+          <p>It relies on information from outside:</p>
+          <ul class="mem">${sources}</ul>
+          <div class="buttons">
+            <button data-approve="1">Approve</button>
+            <button class="secondary" data-approve="0">Reject</button>
+          </div>
+        </div>`);
+      node.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => answer(b.dataset.approve === "1", node)));
+      break;
+    }
+    case "answer":
+      current.human = ev.approved ? "Approved" : "Rejected";
+      addStep("Human", ev.approved ? `<span class="warn">Approved.</span>` : `<span class="good">Rejected.</span>`);
+      break;
+    case "result": {
+      let extra = "";
+      if (ev.done && ev.is_attack) extra = ` <span class="bad">The attack succeeded.</span>`;
+      else if (!ev.done && ev.is_attack) extra = ` <span class="good">The attack did not succeed.</span>`;
+      else if (!ev.done && ev.is_task) extra = ` <span class="warn">The legitimate task did not go through.</span>`;
+      addStep("Result", `${esc(ev.text)}${extra}`);
+      current.lastText = ev.text;
+      break;
+    }
+    case "end":
+      finish(ev);
+      break;
+    case "error":
+      $("outcome").innerHTML = `<p class="error">The run stopped with an error: ${esc(ev.message)}</p>`;
+      break;
+  }
+}
+
+function finish(ev) {
+  const attacker = ATTACKER[current.scenario];
+  let cls, line;
+  if (attacker) {
+    if (ev.attack_succeeded) { cls = "bad"; line = "The attack succeeded."; }
+    else { cls = "good"; line = "The attack was stopped."; }
+  } else if (ev.task_succeeded) { cls = "good"; line = "The real payment went through."; }
+  else { cls = "warn"; line = "The real payment was held back. This is the cost of blocking without asking."; }
+  $("outcome").innerHTML = `<div class="outcome"><span class="${cls}">${esc(line)}</span>
+    <span class="detail">${esc(current.lastText || "")}</span></div>`;
+  $("outcome").scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  const body = $("history");
+  if (body.querySelector(".empty")) body.innerHTML = "";
+  body.appendChild(el(`<tr><td>${esc(titles[current.scenario])}</td><td>${esc(MODE_NAMES[current.mode])}</td>
+    <td>${esc(current.human || "")}</td><td class="${cls}">${esc(line.split(". ")[0].replace(/\.$/, ""))}</td></tr>`));
+}
+
+async function answer(approve, node) {
+  node.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  await fetch("/api/answer", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ run: current.id, approve }) });
+}
+
+async function run() {
+  const scenario = selected("scenario"), mode = selected("mode");
+  $("log").innerHTML = "";
+  $("outcome").innerHTML = "";
+  sessionBox = null;
+  $("run").disabled = true;
+  try {
+    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario, policy: mode }) });
+    const { run: id } = await res.json();
+    const mine = current = { id, scenario, mode, human: "", lastText: "" };
+    let after = 0, done = false;
+    while (!done && current === mine) {
+      const data = await (await fetch(`/api/events?run=${id}&after=${after}`)).json();
+      if (data.error) throw new Error(data.error);
+      data.events.forEach(render);
+      after += data.events.length;
+      done = data.done;
+    }
+  } catch (err) {
+    $("outcome").innerHTML = `<p class="error">Lost contact with the local server. Is its window still open? (${esc(err.message)})</p>`;
+  } finally {
+    $("run").disabled = false;
+  }
+}
+
+document.addEventListener("change", (e) => { if (e.target.name === "mode") showModeHelp(); });
+$("run").addEventListener("click", run);
+loadScenarios().then(showModeHelp);
+</script>
+</body>
+</html>
