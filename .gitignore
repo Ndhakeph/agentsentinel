@@ -1,5 +1,8 @@
 .venv/
+venv/
 __pycache__/
 *.db
+runs/
 .env
+.env.local
 .DS_Store
