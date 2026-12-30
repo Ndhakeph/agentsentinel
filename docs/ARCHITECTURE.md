@@ -50,6 +50,10 @@ A command-line replay harness, deliberately small so that every line of output c
 | `run.py` | Command-line entry point for one scenario under one policy. |
 | `experiment.py` | Runs every scenario under every policy and prints the outcome table. |
 | `demo.py`, `check.py`, `ui.py` | Guided five-act demo, 12 offline self-checks, and terminal colour handling for Windows consoles. |
+| `backends.py`, `client.py` | The stand-in, Ollama and Claude Haiku behind one interface, with a reply cache and an append-only log around them. |
+| `payments.py` | Prompt, JSON schema and reply check for one payment. A reply that breaks the format is recorded as invalid, never replaced. |
+| `stories/` | Payment stories and, in a separate folder, their answer keys. Only `stories/check.py` reads the keys. |
+| `tools/`, `tests/` | Timing and repeat runs on a real model, and a pytest suite that uses a fake one. |
 | `scenarios/*.json` | Scripted sessions. Scripted on purpose: with the sessions held constant, the only thing that differs between two runs is the defence. |
 
 ### Policies

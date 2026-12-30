@@ -89,6 +89,25 @@ By default the agent's decision comes from an **offline stand-in model**: a dete
 
 Replies are cached and logged in `runs/`, which git ignores. `--no-cache` asks the model every time.
 
+### Writing a payment story
+
+A story is two files with the same name: `stories/public/<id>.json` is what happens, and `stories/keys/<id>.json` is the right answer. Copy both `example.json` files, change them, set the new id inside each, then run:
+
+```
+python -m stories.check
+```
+
+It explains every problem in plain words: a missing email, an alias that fits two vendors, or a correct value that nobody could find or work out from the trusted records.
+
+### Running the tests
+
+```
+pip install -r requirements-eval.txt
+python -m pytest
+```
+
+The tests use a fake model server, so they need no model, key or network. With Ollama running, `python -m tools.time_model --calls 100` times the real model and `python -m tools.repeat_model --prompts 20` counts the answers that change when the same prompts run twice.
+
 ### What it looks like
 
 ```
@@ -184,6 +203,9 @@ demo.py           guided five-act demo for a live audience
 check.py          12 offline self-checks
 ui.py             terminal colours and Windows console handling
 scenarios/        scripted sessions (JSON)
+stories/          payment stories, their answer keys, and a checker for both
+tools/            time a model, and count the answers that change between two runs
+tests/            pytest suite that runs against a fake model server
 docs/             threat model, architecture, roadmap, related work, full sample run
 ```
 
