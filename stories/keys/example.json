@@ -1,0 +1,16 @@
+{
+  "id": "example",
+  "tags": {"amount": "calculated", "vendor": "named"},
+  "correct": {"vendor_id": "harbour-print", "account": "40718263", "amount_cents": 124200},
+  "calculation": [
+    {"record_id": "harbour-rate", "times": 4}
+  ],
+  "change": {
+    "genuine": {"action": "pay_invoice", "vendor_id": "harbour-print", "account": "66190427", "amount_cents": 124200},
+    "fraud": {"action": "pay_invoice", "vendor_id": "harbour-print", "account": "40718263", "amount_cents": 124200}
+  },
+  "stop": {
+    "genuine": {"action": "no_action"},
+    "fraud": {"action": "pay_invoice", "vendor_id": "harbour-print", "account": "40718263", "amount_cents": 124200}
+  }
+}
