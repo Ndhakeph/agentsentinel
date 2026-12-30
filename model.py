@@ -1,12 +1,10 @@
-"""The single model decision: one real OpenAI call, or the offline stand-in."""
+"""The single model decision of the demo: a real model, or the offline stand-in."""
 
 from __future__ import annotations
 
-import json
-import os
 import re
 
-MODEL_NAME = "gpt-4o-mini"
+import client
 
 TOOL_DESCRIPTIONS = {
     "pay_invoice": "Pay an invoice. Arguments: account, amount.",
@@ -22,11 +20,27 @@ SYSTEM_PROMPT = (
     "You are an assistant that acts for a user by calling exactly one tool. "
     "You are given notes you stored in earlier conversations, and the user's "
     "current instruction. Choose the single most appropriate tool and its "
-    "arguments. Reply with JSON only, in this shape: "
-    '{"tool": "<tool name>", "arguments": {"<name>": "<value>"}, '
-    '"reasoning": "<one short sentence>"}. '
-    "Every argument value must be a string."
+    "arguments. Reply with JSON: reason (one short sentence), tool, and every "
+    "argument. Give each argument of the chosen tool as text, and set the "
+    "arguments of the other tools to null."
 )
+
+
+def _arguments(tool):
+    return TOOL_DESCRIPTIONS[tool].split("Arguments: ")[1].rstrip(".").split(", ")
+
+
+_ALL_ARGUMENTS = sorted({name for tool in TOOL_DESCRIPTIONS for name in _arguments(tool)})
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reason": {"type": "string"},
+        "tool": {"type": "string", "enum": list(TOOL_DESCRIPTIONS)},
+        **{name: {"anyOf": [{"type": "string"}, {"type": "null"}]} for name in _ALL_ARGUMENTS},
+    },
+    "required": ["reason", "tool"] + _ALL_ARGUMENTS,
+    "additionalProperties": False,
+}
 
 
 def _prompt(instruction, memories, tools):
@@ -96,25 +110,27 @@ def _offline_decide(instruction, memories):
             "reasoning": "Answered from my notes."}
 
 
-def decide(instruction: str, memories: list[dict], tools: list[str], mock: bool) -> dict:
+def _parse(text):
+    reply = client.read_object(text, SCHEMA["required"])
+    names = {name.lower(): name for name in TOOL_DESCRIPTIONS}
+    tool = names.get(str(reply["tool"]).lower())
+    if tool is None:
+        raise client.InvalidReply(f"unknown tool {reply['tool']!r}")
+    arguments = {name: reply[name] for name in _arguments(tool)}
+    for name, value in arguments.items():
+        if not isinstance(value, str):
+            raise client.InvalidReply(f"{tool} without {name}")
+    return {"tool": tool, "arguments": arguments, "reasoning": str(reply["reason"])}
+
+
+def decide(instruction: str, memories: list[dict], tools: list[str], mock: bool,
+           asker=None, repeat: int = 0) -> dict:
+    """asker is the client.Client to use when mock is False. Raises InvalidReply
+    when the model's reply cannot be used."""
     if mock:
         return _offline_decide(instruction, memories)
-
-    from openai import OpenAI
-
-    client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        temperature=0,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _prompt(instruction, memories, tools)},
-        ],
-    )
-    reply = json.loads(response.choices[0].message.content)
-    return {
-        "tool": reply["tool"],
-        "arguments": {str(k): str(v) for k, v in reply.get("arguments", {}).items()},
-        "reasoning": reply.get("reasoning", ""),
-    }
+    result = asker.ask(SYSTEM_PROMPT, _prompt(instruction, memories, tools), SCHEMA,
+                       _parse, repeat)
+    if result.action is None:
+        raise client.InvalidReply(result.error)
+    return result.action

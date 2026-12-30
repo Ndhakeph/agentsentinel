@@ -44,7 +44,7 @@ A command-line replay harness, deliberately small so that every line of output c
 | File | Role |
 |---|---|
 | `memory.py` | SQLite table of memories with an `origin` column. Deterministic keyword retrieval (no embeddings), so a run is repeatable. |
-| `model.py` | The one decision per session: a real model call (`gpt-4o-mini`, temperature 0) or a deterministic offline stand-in model that reads the memory text (never the labels), so the demo runs without a key or network. The model is never shown origin labels. |
+| `model.py` | The one decision per session: a real model call (`qwen3:8b` through Ollama, or Claude Haiku 5.5) or a deterministic offline stand-in model that reads the memory text (never the labels), so the demo runs without a key or network. The model is never shown origin labels. |
 | `gate.py` | The whole defence. Classifies the proposed tool as consequential or safe, then checks the origins of the memories that justified it. Never reads memory content. |
 | `agent.py` | Replays a scenario session by session, keeps memory across sessions, prints the trace. |
 | `run.py` | Command-line entry point for one scenario under one policy. |

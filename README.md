@@ -82,7 +82,12 @@ python experiment.py                                            # outcome table 
 | `strict` | Blocked. |
 | `ratify` | Paused. A human sees the action and the exact outside source, then approves or rejects. Use `--approve yes|no` to script the answer. |
 
-By default the agent's decision comes from an **offline stand-in model**: a deterministic, rule-based decision maker that reads the memory text, never the labels. This makes every run repeatable and lets the demo run anywhere. Set `OPENAI_API_KEY` and `pip install -r requirements.txt` to use `gpt-4o-mini` instead.
+By default the agent's decision comes from an **offline stand-in model**: a deterministic, rule-based decision maker that reads the memory text, never the labels. This makes every run repeatable and lets the demo run anywhere. Two real models are also available:
+
+- `--model ollama` asks `qwen3:8b` through [Ollama](https://ollama.com) on the same computer. It needs `ollama pull qwen3:8b` and nothing from pip.
+- `--model haiku` asks Claude Haiku 5.5. It costs money, so it stays off unless you pass `--allow-paid` and set `ANTHROPIC_API_KEY`, and it stops at a total of 5 US dollars (`--spend-limit`). It needs `pip install -r requirements-eval.txt`.
+
+Replies are cached and logged in `runs/`, which git ignores. `--no-cache` asks the model every time.
 
 ### What it looks like
 
@@ -168,7 +173,10 @@ In each case the question that should be asked before acting is the one a carefu
 ```
 agent.py          replays a scenario session by session and prints the trace
 memory.py         SQLite memory store; every record has an origin and a source
-model.py          the decision: offline stand-in model, or gpt-4o-mini via the OpenAI API
+model.py          the decision: offline stand-in model, or a real model
+backends.py       the three models: stand-in, Ollama, Claude Haiku
+client.py         reply cache and log around any model
+payments.py       prompt, JSON schema and reply check for one payment
 gate.py           the provenance gate: origin in, verdict out; never reads content
 run.py            one scenario under one policy
 experiment.py     every scenario under every policy, as a table

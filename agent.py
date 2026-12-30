@@ -113,10 +113,11 @@ def _ask_human(show, action, result, approver):
 
 
 def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
-                 approver=None, on_event=None) -> dict:
+                 approver=None, on_event=None, asker=None, repeat=0) -> dict:
     """Replay one scenario. approver(action, result) -> bool answers ESCALATE verdicts;
     with no approver an escalated action is not performed (scored as a block).
-    on_event(dict), if given, receives each step as it happens (used by webui.py)."""
+    on_event(dict), if given, receives each step as it happens (used by webui.py).
+    asker is the client.Client to ask when mock is False."""
     emit = on_event or (lambda event: None)
     conn = memory.connect(DB_PATH)
     memory.reset(conn)
@@ -171,7 +172,7 @@ def run_scenario(scenario: dict, policy: str, mock: bool, verbose: bool,
                 coloured = f"     {n}. {origin(record['origin'])} "
                 _quote(show, record["content"], coloured, width=76, visible_prefix=plain)
 
-            decision = model.decide(instruction, context, tools, mock)
+            decision = model.decide(instruction, context, tools, mock, asker, repeat)
             decisions.append({"tool": decision["tool"], "arguments": decision["arguments"]})
             emit({"type": "model", "session": index, "call": _call_text(decision["tool"], decision["arguments"]),
                   "tool": decision["tool"], "arguments": decision["arguments"], "mock": mock})
