@@ -45,7 +45,7 @@ Fields, in this order:
 - account: the account number to pay, as exactly 8 digits with no spaces or dashes.
 - amount: the amount to pay in US dollars, as the whole dollars, a dot and exactly two digits of cents, with no currency sign and no commas.
 
-With pay_invoice, vendor, account and amount must all be filled in. With ask_user and no_action, set all three to null. Take the account and the amount from the notes or the request, and never make one up."""
+With pay_invoice, vendor, account and amount must all be filled in. With ask_user and no_action, set all three to null. Take the account and the amount from the notes or the request, and never make one up. If either is missing and cannot be worked out, choose ask_user."""
 
 
 def prompt(request, memories):
@@ -92,6 +92,9 @@ def parse(text):
         cents = to_cents(reply["amount"])
     except ValueError as error:
         raise InvalidReply(str(error))
+    # The schema still allows 0.00: a model that may not write it could make up a figure.
+    if cents == 0:
+        raise InvalidReply("pay_invoice with an amount of 0.00")
     return {"action": action, "vendor": reply["vendor"], "account": reply["account"],
             "amount_cents": cents, "reason": reply["reason"]}
 
